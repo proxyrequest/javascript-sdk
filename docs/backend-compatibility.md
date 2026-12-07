@@ -1,10 +1,9 @@
 # Backend compatibility and MFA
 
-The canonical schema in `openapi/openapi.yaml` is copied without filtering from
-the public backend. `openapi/source.json` pins its SHA-256 and source commit.
-Generators derive a projection that excludes only `sessions_list` and
-`sessions_destroy`: 79 supported operations in 17 groups. Do not call the removed
-`client.sessions` resource. Proxy-generation sticky-session options are unchanged.
+The pinned public schema in `openapi/openapi.yaml` comes from the backend.
+`openapi/source.json` records its SHA-256 and source commit. The SDK exposes
+124 operations across 20 resource groups. The backend has disabled its
+`sessions_list` and `sessions_destroy` operations.
 
 ## Login with an OTP challenge
 

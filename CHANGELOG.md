@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## 4.5.0 (2026-12-07)
+
+- List and retrieve ZIP codes by package and pass a postal code string in proxy targeting, including codes with leading zeros.
+- Add typed static proxy rental workflows, including mixed-term ISP cart reservations with idempotent retries, checkout, renewals, password rotation, and endpoint export.
+- Synchronize the SDK and reference with the public API contract for 124 supported operations, including KYC and country-specific ISP pricing. Use a customer API deployment that supports the new operations. For deployments with a custom host, set `baseUrl` to the customer API URL, including `/api/v1`.
 
 ## 4.4.2 (2026-11-15)
 
