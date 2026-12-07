@@ -3228,6 +3228,25 @@ export interface OrdersListCatalogOptions {
 
 export type OrdersListCatalogResponse = OperationResult<operations["orders_catalog_retrieve"]>;
 
+export interface OrdersReserveIspCartOptions {
+  idempotencyKey?: OperationParameter<
+    operations["orders_isp_cart_purchase_create"],
+    "header",
+    "Idempotency-Key"
+  >;
+  acceptLanguage?: OperationParameter<
+    operations["orders_isp_cart_purchase_create"],
+    "header",
+    "Accept-Language"
+  >;
+  body: OperationBody<operations["orders_isp_cart_purchase_create"]>;
+  request?: RequestControls;
+}
+
+export type OrdersReserveIspCartResponse = OperationResult<
+  operations["orders_isp_cart_purchase_create"]
+>;
+
 export interface OrdersListProductsOptions {
   acceptLanguage?: OperationParameter<
     operations["orders_products_retrieve"],
@@ -3814,6 +3833,35 @@ export class OrdersResource {
         headers: {
           "Accept-Language": options.acceptLanguage,
         },
+        ...(options.request === undefined ? {} : { request: options.request }),
+      },
+    );
+  }
+
+  /** Reserve an ISP cart */
+  async reserveIspCart(
+    options: OrdersReserveIspCartOptions,
+  ): Promise<OrdersReserveIspCartResponse> {
+    return (await this.reserveIspCartWithResponse(options)).data;
+  }
+
+  /** Reserve an ISP cart; include response metadata. */
+  async reserveIspCartWithResponse(
+    options: OrdersReserveIspCartOptions,
+  ): Promise<ApiResponse<OrdersReserveIspCartResponse>> {
+    return this.#client._callWithResponse<OrdersReserveIspCartResponse>(
+      {
+        operationId: "orders_isp_cart_purchase_create",
+        method: "POST",
+        path: "/orders/isp-cart/purchase",
+        idempotent: true,
+      },
+      {
+        headers: {
+          "Idempotency-Key": options.idempotencyKey,
+          "Accept-Language": options.acceptLanguage,
+        },
+        body: options.body,
         ...(options.request === undefined ? {} : { request: options.request }),
       },
     );

@@ -87,10 +87,8 @@ Never embed a Static API key or webhook secret in frontend JavaScript. Browser s
 
 ## Resource API
 
-The client exposes 81 supported operations through 18 resource groups. The pinned
-public schema contains 83 operations; the disabled `sessions_list` and
-`sessions_destroy` operations are intentionally excluded from the SDK. Sticky
-session options in proxy generation remain supported.
+The client exposes 124 supported operations through 20 resource groups. The
+public schema also documents two disabled session management operations.
 
 See [backend compatibility and MFA](docs/backend-compatibility.md) for the updated
 login flow, variable response models, and migration notes.
@@ -102,6 +100,7 @@ client.analytics;
 client.authorization;
 client.coupons;
 client.invoices;
+client.kyc;
 client.locations;
 client.news;
 client.orders;
@@ -111,6 +110,7 @@ client.providers;
 client.proxies;
 client.rewards;
 client.settings;
+client.staticProxies;
 client.telegram;
 client.users;
 client.webhooks;
@@ -180,6 +180,48 @@ console.log(generated.proxies);
 ```
 
 See [catalog and proxies](https://proxyrequest.com/docs/integration/catalog-and-proxies/) and the separate [proxy connection documentation](https://proxyrequest.com/docs/proxy/authentication/).
+
+### Target a ZIP code
+
+List ZIP codes for the package you will use for generation. Keep the postal
+code as a string so leading zeros are preserved.
+
+```ts
+const packageId = "7ef79941-a099-4e4e-9282-a231bc683003";
+const { results } = await client.locations.listZipcodes({
+  packageId,
+  countryCode: "us",
+  code: "02108",
+});
+const id = results[0]?.id;
+if (!id) throw new Error("ZIP code is unavailable for this package.");
+
+const postal = await client.locations.getZipcode({ packageId, id });
+const generated = await client.proxies.generate({
+  body: {
+    package_id: packageId,
+    quantity: 5,
+    targeting: { country: postal.country.code, zip: postal.code },
+  },
+});
+```
+
+### Reserve a mixed-term ISP cart
+
+Group the items by rental term and reserve them in one request. Pass the
+returned `order_id` to the existing checkout or cancellation method.
+
+```ts
+const reservation = await client.orders.reserveIspCart({
+  body: {
+    idempotency_key: crypto.randomUUID(),
+    groups: [
+      { term_id: monthlyTermId, items: [{ quantity: 1, location: { country_code: "us" } }] },
+      { term_id: weeklyTermId, items: [{ quantity: 2, location: { country_code: "de" } }] },
+    ],
+  },
+});
+```
 
 ## Automatic retries and optimistic concurrency
 

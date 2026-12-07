@@ -1080,7 +1080,7 @@ export interface paths {
     };
     /**
      * Available static rental locations
-     * @description List visible purchasable packages, rental terms, countries, regions, cities and Mobile operators. Filter by package_id and network_class (isp, dc or mobile). Counts deduplicate endpoints and include capacity and port constraints; checkout rechecks inventory atomically.
+     * @description List visible purchasable packages, rental terms, countries, regions, cities and Mobile operators. Filter by package_id and network_class (isp, dc or mobile). Check a requested quantity using the purchase quote.
      */
     get: operations["orders_availability_retrieve"];
     put?: never;
@@ -1105,6 +1105,26 @@ export interface paths {
     get: operations["orders_catalog_retrieve"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/isp-cart/purchase": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reserve an ISP cart
+     * @description Reserve every rental term in one transaction. Use the returned order ID to check out or cancel the complete cart.
+     */
+    post: operations["orders_isp_cart_purchase_create"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1162,7 +1182,7 @@ export interface paths {
     put?: never;
     /**
      * Quote a static rental selection
-     * @description Calculate one all-units quantity tier across all items in one package and term without reserving or charging. Overlapping geographic and operator scopes cannot double-count inventory. Supports the compatible single-location form. Proxy location is separate from billing country.
+     * @description Calculate country-specific ISP prices or the applicable all-units quantity tier across items in one package and term without reserving or charging. Overlapping geographic and operator scopes cannot double-count inventory. Cart items that exceed matching inventory return 400 with code insufficient_stock. Supports the compatible single-location form. Proxy location is separate from billing country.
      */
     post: operations["orders_purchase_quote_create"];
     delete?: never;
@@ -2176,7 +2196,6 @@ export interface components {
       term_id: string | null;
     };
     AvailabilityResponse: {
-      available: number;
       cities: components["schemas"]["LocationOption"][];
       countries: components["schemas"]["LocationOption"][];
       currency: string;
@@ -2202,11 +2221,6 @@ export interface components {
     };
     /** @enum {unknown} */
     BlankEnum: "";
-    CartLine: {
-      location: components["schemas"]["LocationSelection"];
-      operator?: string;
-      quantity: number;
-    };
     CartLineRequest: {
       location: components["schemas"]["LocationSelectionRequest"];
       operator?: string;
@@ -2320,6 +2334,11 @@ export interface components {
       name: string;
       /** @description Native-language name of the country as it appears in the source data. Deutschland Français */
       original_name?: string;
+    };
+    CountryRetailPrice: {
+      country_code: string;
+      purchase_price_cents: number;
+      renewal_price_cents: number;
     };
     Coupon: {
       /** @description Leaving this field empty will generate a random code. */
@@ -3133,6 +3152,21 @@ export interface components {
        */
       name: string;
     };
+    IspCartGroupRequest: {
+      items: components["schemas"]["CartLineRequest"][];
+      /** Format: uuid */
+      term_id: string;
+    };
+    IspCartPurchaseRequest: {
+      groups: components["schemas"]["IspCartGroupRequest"][];
+      idempotency_key: string;
+    };
+    IspCartReservation: {
+      /** Format: uuid */
+      order_id: string;
+      /** Format: date-time */
+      reserved_until: string;
+    };
     /**
      * @description * `purchase` - purchase * `renewal` - renewal
      * @enum {string}
@@ -3185,7 +3219,6 @@ export interface components {
       original_name?: string;
     };
     LocationOption: {
-      count: number;
       id: string;
       label: string;
       region_id?: string;
@@ -4335,6 +4368,12 @@ export interface components {
       snapshot: components["schemas"]["RentalQuote"];
       status: components["schemas"]["StaticRentalStatusEnum"];
     };
+    QuotedCartLine: {
+      location: components["schemas"]["LocationSelection"];
+      operator?: string;
+      quantity: number;
+      unit_price_cents?: number;
+    };
     /**
      * @description * `not_working` - not_working * `slow_speed` - slow_speed * `blocked` - blocked * `other` - other
      * @enum {string}
@@ -4494,6 +4533,7 @@ export interface components {
       status: components["schemas"]["StaticRentalInvoiceStatusEnum"];
     };
     RentalDetailTerm: {
+      country_prices?: components["schemas"]["CountryRetailPrice"][];
       duration_kind: components["schemas"]["DurationKindEnum"];
       duration_value: number;
       /** Format: uuid */
@@ -4511,6 +4551,11 @@ export interface components {
      * @enum {string}
      */
     RentalGatewayProtocolEnum: "http" | "socks5" | (string & {});
+    RentalPriceTier: {
+      min_quantity: number;
+      purchase_price_cents: number;
+      renewal_price_cents: number;
+    };
     RentalQuote: {
       allocation_mode: string;
       commission_rate: string;
@@ -4521,7 +4566,7 @@ export interface components {
       duration_value: number;
       endpoint_ids?: string[];
       hold_hours: number;
-      items?: components["schemas"]["CartLine"][];
+      items?: components["schemas"]["QuotedCartLine"][];
       location?: components["schemas"]["LocationSelection"];
       min_quantity?: number;
       network_class: string;
@@ -4538,7 +4583,7 @@ export interface components {
     };
     RentalTermOption: {
       allocation_mode: string;
-      available: number;
+      country_prices?: components["schemas"]["CountryRetailPrice"][];
       duration_kind: components["schemas"]["DurationKindEnum"];
       duration_value: number;
       /** Format: uuid */
@@ -4547,9 +4592,7 @@ export interface components {
       network_class: string;
       /** Format: uuid */
       package_id: string;
-      price_tiers: {
-        [key: string]: unknown;
-      }[];
+      price_tiers: components["schemas"]["RentalPriceTier"][];
       term_name: string;
     };
     ReplacementItem: {
@@ -11972,6 +12015,97 @@ export interface operations {
           } & {
             [key: string]: string | string[];
           };
+        };
+      };
+    };
+  };
+  orders_isp_cart_purchase_create: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Preferred language for human-readable API errors. Supported languages: en, ru, uk, de, it, fr, es. Regional language tags and quality weights are accepted; unsupported or omitted values use English. */
+        "Accept-Language"?: string;
+        /** @description Stable key for one logical mutation. Existing clients can send idempotency_key in the JSON body. */
+        "Idempotency-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IspCartPurchaseRequest"];
+        "application/x-www-form-urlencoded": components["schemas"]["IspCartPurchaseRequest"];
+        "multipart/form-data": components["schemas"]["IspCartPurchaseRequest"];
+      };
+    };
+    responses: {
+      /** @description The resource or action result was created successfully. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IspCartReservation"];
+        };
+      };
+      /** @description The request is malformed or violates a business rule. */
+      400: {
+        headers: {
+          "Content-Language": components["headers"]["ContentLanguage"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Stable machine-readable error code, when available. */
+            code?: string;
+            detail?: string;
+            non_field_errors?: string[];
+          } & {
+            [key: string]: string | string[];
+          };
+        };
+      };
+      /** @description Authentication credentials are missing, expired, or invalid. */
+      401: {
+        headers: {
+          "Content-Language": components["headers"]["ContentLanguage"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Stable machine-readable error code, when available. */
+            code?: string;
+            detail?: string;
+            non_field_errors?: string[];
+          } & {
+            [key: string]: string | string[];
+          };
+        };
+      };
+      /** @description The authenticated account cannot perform this operation. */
+      403: {
+        headers: {
+          "Content-Language": components["headers"]["ContentLanguage"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Stable machine-readable error code, when available. */
+            code?: string;
+            detail?: string;
+            non_field_errors?: string[];
+          } & {
+            [key: string]: string | string[];
+          };
+        };
+      };
+      409: {
+        headers: {
+          "Content-Language": components["headers"]["ContentLanguage"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaticMutationError"];
         };
       };
     };

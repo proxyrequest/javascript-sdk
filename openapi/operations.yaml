@@ -122,6 +122,7 @@ operations:
   orders_replacement_requests_create: request_replacement
   orders_availability_retrieve: get_availability
   orders_catalog_retrieve: list_catalog
+  orders_isp_cart_purchase_create: reserve_isp_cart
   orders_products_retrieve: list_products
   orders_purchase_create: reserve
   orders_purchase_quote_create: quote_purchase

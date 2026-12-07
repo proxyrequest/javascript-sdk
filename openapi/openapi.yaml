@@ -15413,6 +15413,7 @@ paths:
                           region_id: 550e8400-e29b-41d4-a716-446655440001
                           city_id: 550e8400-e29b-41d4-a716-446655440001
                         operator: operator
+                        unit_price_cents: 1
                       version: 1
                       term_id: 550e8400-e29b-41d4-a716-446655440001
                       offer_id: 550e8400-e29b-41d4-a716-446655440001
@@ -15432,7 +15433,11 @@ paths:
                     invoice_id: 550e8400-e29b-41d4-a716-446655440004
                     reserved_until: '2026-07-01T12:30:00Z'
                     terms:
-                    - id: 550e8400-e29b-41d4-a716-446655440001
+                    - country_prices:
+                      - country_code: us
+                        purchase_price_cents: 1
+                        renewal_price_cents: 1
+                      id: 550e8400-e29b-41d4-a716-446655440001
                       name: Residential 10 GB
                       duration_kind: hours
                       duration_value: 1
@@ -16060,8 +16065,7 @@ paths:
       operationId: orders_availability_retrieve
       description: List visible purchasable packages, rental terms, countries, regions,
         cities and Mobile operators. Filter by package_id and network_class (isp,
-        dc or mobile). Counts deduplicate endpoints and include capacity and port
-        constraints; checkout rechecks inventory atomically.
+        dc or mobile). Check a requested quantity using the purchase quote.
       summary: Available static rental locations
       parameters:
       - in: query
@@ -16145,9 +16149,12 @@ paths:
                   summary: Example response
                   value:
                     currency: USD
-                    available: 1
                     terms:
-                    - id: 550e8400-e29b-41d4-a716-446655440001
+                    - country_prices:
+                      - country_code: us
+                        purchase_price_cents: 1
+                        renewal_price_cents: 1
+                      id: 550e8400-e29b-41d4-a716-446655440001
                       package_id: 550e8400-e29b-41d4-a716-446655440002
                       name: Residential 10 GB
                       term_name: term name
@@ -16155,14 +16162,14 @@ paths:
                       duration_value: 1
                       network_class: network class
                       allocation_mode: allocation mode
-                      available: 1
                       price_tiers:
-                      - {}
+                      - min_quantity: 1
+                        purchase_price_cents: 1
+                        renewal_price_cents: 1
                     countries:
                     - id: 550e8400-e29b-41d4-a716-446655440001
                       value: value
                       label: label
-                      count: 1
                       region_id: 550e8400-e29b-41d4-a716-446655440001
                     regions:
                     - california
@@ -16170,13 +16177,11 @@ paths:
                     - id: 550e8400-e29b-41d4-a716-446655440001
                       value: value
                       label: label
-                      count: 1
                       region_id: 550e8400-e29b-41d4-a716-446655440001
                     operators:
                     - id: 550e8400-e29b-41d4-a716-446655440001
                       value: value
                       label: label
-                      count: 1
                       region_id: 550e8400-e29b-41d4-a716-446655440001
           description: The operation completed successfully.
         '400':
@@ -16346,6 +16351,220 @@ paths:
                       renewal_price_cents: 1
                       max_bandwidth_mbps: 1
           description: The operation completed successfully.
+        '400':
+          description: The request is malformed or violates a business rule.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Validation and API error payload. Field names may be
+                  added dynamically; field errors are returned as arrays of human-readable
+                  messages.
+                properties:
+                  code:
+                    type: string
+                    description: Stable machine-readable error code, when available.
+                  detail:
+                    type: string
+                  non_field_errors:
+                    type: array
+                    items:
+                      type: string
+                additionalProperties:
+                  oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+              examples:
+                example:
+                  summary: Validation error
+                  value:
+                    non_field_errors:
+                    - The request could not be processed.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+        '401':
+          description: Authentication credentials are missing, expired, or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Validation and API error payload. Field names may be
+                  added dynamically; field errors are returned as arrays of human-readable
+                  messages.
+                properties:
+                  code:
+                    type: string
+                    description: Stable machine-readable error code, when available.
+                  detail:
+                    type: string
+                  non_field_errors:
+                    type: array
+                    items:
+                      type: string
+                additionalProperties:
+                  oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+              examples:
+                example:
+                  summary: Authentication required
+                  value:
+                    non_field_errors:
+                    - Authentication required.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+        '403':
+          description: The authenticated account cannot perform this operation.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Validation and API error payload. Field names may be
+                  added dynamically; field errors are returned as arrays of human-readable
+                  messages.
+                properties:
+                  code:
+                    type: string
+                    description: Stable machine-readable error code, when available.
+                  detail:
+                    type: string
+                  non_field_errors:
+                    type: array
+                    items:
+                      type: string
+                additionalProperties:
+                  oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+              examples:
+                example:
+                  summary: Permission denied
+                  value:
+                    detail: You do not have permission to perform this action.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+  /orders/isp-cart/purchase:
+    post:
+      operationId: orders_isp_cart_purchase_create
+      description: Reserve every rental term in one transaction. Use the returned
+        order ID to check out or cancel the complete cart.
+      summary: Reserve an ISP cart
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+        description: Stable key for one logical mutation. Existing clients can send
+          idempotency_key in the JSON body.
+      - name: Accept-Language
+        in: header
+        required: false
+        schema:
+          type: string
+          default: en
+        description: 'Preferred language for human-readable API errors. Supported
+          languages: en, ru, uk, de, it, fr, es. Regional language tags and quality
+          weights are accepted; unsupported or omitted values use English.'
+        examples:
+          German:
+            value: de
+          Weighted:
+            value: fr-CA, fr;q=0.9, en;q=0.5
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IspCartPurchaseRequest'
+            examples:
+              example:
+                summary: Example request
+                value:
+                  groups:
+                  - term_id: 550e8400-e29b-41d4-a716-446655440001
+                    items:
+                    - quantity: 1
+                      location:
+                        operator: operator
+                        country_code: us
+                        region_id: 550e8400-e29b-41d4-a716-446655440001
+                        city_id: 550e8400-e29b-41d4-a716-446655440001
+                      operator: operator
+                  idempotency_key: idempotency key
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IspCartPurchaseRequest'
+            examples:
+              example:
+                summary: Example request
+                value:
+                  groups:
+                  - term_id: 550e8400-e29b-41d4-a716-446655440001
+                    items:
+                    - quantity: 1
+                      location:
+                        operator: operator
+                        country_code: us
+                        region_id: 550e8400-e29b-41d4-a716-446655440001
+                        city_id: 550e8400-e29b-41d4-a716-446655440001
+                      operator: operator
+                  idempotency_key: idempotency key
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IspCartPurchaseRequest'
+            examples:
+              example:
+                summary: Example request
+                value:
+                  groups:
+                  - term_id: 550e8400-e29b-41d4-a716-446655440001
+                    items:
+                    - quantity: 1
+                      location:
+                        operator: operator
+                        country_code: us
+                        region_id: 550e8400-e29b-41d4-a716-446655440001
+                        city_id: 550e8400-e29b-41d4-a716-446655440001
+                      operator: operator
+                  idempotency_key: idempotency key
+        required: true
+      security:
+      - BearerAuth: []
+      - StaticAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IspCartReservation'
+              examples:
+                example:
+                  summary: Example response
+                  value:
+                    order_id: 550e8400-e29b-41d4-a716-446655440003
+                    reserved_until: '2026-07-01T12:30:00Z'
+          description: The resource or action result was created successfully.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaticMutationError'
+          description: ''
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
         '400':
           description: The request is malformed or violates a business rule.
           content:
@@ -16736,6 +16955,7 @@ paths:
                           region_id: 550e8400-e29b-41d4-a716-446655440001
                           city_id: 550e8400-e29b-41d4-a716-446655440001
                         operator: operator
+                        unit_price_cents: 1
                       version: 1
                       term_id: 550e8400-e29b-41d4-a716-446655440001
                       offer_id: 550e8400-e29b-41d4-a716-446655440001
@@ -16869,10 +17089,12 @@ paths:
   /orders/purchase/quote:
     post:
       operationId: orders_purchase_quote_create
-      description: Calculate one all-units quantity tier across all items in one package
-        and term without reserving or charging. Overlapping geographic and operator
-        scopes cannot double-count inventory. Supports the compatible single-location
-        form. Proxy location is separate from billing country.
+      description: Calculate country-specific ISP prices or the applicable all-units
+        quantity tier across items in one package and term without reserving or charging.
+        Overlapping geographic and operator scopes cannot double-count inventory.
+        Cart items that exceed matching inventory return 400 with code insufficient_stock.
+        Supports the compatible single-location form. Proxy location is separate from
+        billing country.
       summary: Quote a static rental selection
       tags:
       - Orders
@@ -16976,6 +17198,7 @@ paths:
                         region_id: 550e8400-e29b-41d4-a716-446655440001
                         city_id: 550e8400-e29b-41d4-a716-446655440001
                       operator: operator
+                      unit_price_cents: 1
                     version: 1
                     term_id: 550e8400-e29b-41d4-a716-446655440001
                     offer_id: 550e8400-e29b-41d4-a716-446655440001
@@ -23017,6 +23240,7 @@ paths:
                             region_id: 550e8400-e29b-41d4-a716-446655440001
                             city_id: 550e8400-e29b-41d4-a716-446655440001
                           operator: operator
+                          unit_price_cents: 1
                         version: 1
                         term_id: 550e8400-e29b-41d4-a716-446655440001
                         offer_id: 550e8400-e29b-41d4-a716-446655440001
@@ -23280,6 +23504,7 @@ paths:
                           region_id: 550e8400-e29b-41d4-a716-446655440001
                           city_id: 550e8400-e29b-41d4-a716-446655440001
                         operator: operator
+                        unit_price_cents: 1
                       version: 1
                       term_id: 550e8400-e29b-41d4-a716-446655440001
                       offer_id: 550e8400-e29b-41d4-a716-446655440001
@@ -23477,6 +23702,7 @@ paths:
                           region_id: 550e8400-e29b-41d4-a716-446655440001
                           city_id: 550e8400-e29b-41d4-a716-446655440001
                         operator: operator
+                        unit_price_cents: 1
                       version: 1
                       term_id: 550e8400-e29b-41d4-a716-446655440001
                       offer_id: 550e8400-e29b-41d4-a716-446655440001
@@ -24238,6 +24464,7 @@ paths:
                         region_id: 550e8400-e29b-41d4-a716-446655440001
                         city_id: 550e8400-e29b-41d4-a716-446655440001
                       operator: operator
+                      unit_price_cents: 1
                     version: 1
                     term_id: 550e8400-e29b-41d4-a716-446655440001
                     offer_id: 550e8400-e29b-41d4-a716-446655440001
@@ -28983,9 +29210,6 @@ components:
       properties:
         currency:
           type: string
-        available:
-          type: integer
-          minimum: 0
         terms:
           type: array
           items:
@@ -29007,7 +29231,6 @@ components:
           items:
             $ref: '#/components/schemas/LocationOption'
       required:
-      - available
       - cities
       - countries
       - currency
@@ -29058,21 +29281,6 @@ components:
     BlankEnum:
       enum:
       - ''
-    CartLine:
-      type: object
-      properties:
-        quantity:
-          type: integer
-          maximum: 10000
-          minimum: 1
-        location:
-          $ref: '#/components/schemas/LocationSelection'
-        operator:
-          type: string
-          maxLength: 100
-      required:
-      - location
-      - quantity
     CartLineRequest:
       type: object
       properties:
@@ -29378,6 +29586,21 @@ components:
       - count
       - isps
       - name
+    CountryRetailPrice:
+      type: object
+      properties:
+        country_code:
+          type: string
+        purchase_price_cents:
+          type: integer
+          minimum: 1
+        renewal_price_cents:
+          type: integer
+          minimum: 1
+      required:
+      - country_code
+      - purchase_price_cents
+      - renewal_price_cents
     Coupon:
       type: object
       properties:
@@ -30812,6 +31035,45 @@ components:
       type: string
       description: '* `static` - Static * `residential` - Residential * `balance`
         - Balance'
+    IspCartGroupRequest:
+      type: object
+      properties:
+        term_id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLineRequest'
+      required:
+      - items
+      - term_id
+    IspCartPurchaseRequest:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/IspCartGroupRequest'
+        idempotency_key:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - groups
+      - idempotency_key
+    IspCartReservation:
+      type: object
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        reserved_until:
+          type: string
+          format: date-time
+      required:
+      - order_id
+      - reserved_until
     KindEnum:
       enum:
       - purchase
@@ -30935,13 +31197,9 @@ components:
           type: string
         label:
           type: string
-        count:
-          type: integer
-          minimum: 0
         region_id:
           type: string
       required:
-      - count
       - id
       - label
       - value
@@ -33174,6 +33432,24 @@ components:
       - reserved_until
       - snapshot
       - status
+    QuotedCartLine:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          maximum: 10000
+          minimum: 1
+        location:
+          $ref: '#/components/schemas/LocationSelection'
+        operator:
+          type: string
+          maxLength: 100
+        unit_price_cents:
+          type: integer
+          minimum: 1
+      required:
+      - location
+      - quantity
     ReasonEnum:
       enum:
       - not_working
@@ -33603,6 +33879,10 @@ components:
     RentalDetailTerm:
       type: object
       properties:
+        country_prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountryRetailPrice'
         id:
           type: string
           format: uuid
@@ -33643,6 +33923,22 @@ components:
       - socks5
       type: string
       description: '* `http` - http * `socks5` - socks5'
+    RentalPriceTier:
+      type: object
+      properties:
+        min_quantity:
+          type: integer
+          minimum: 1
+        purchase_price_cents:
+          type: integer
+          minimum: 1
+        renewal_price_cents:
+          type: integer
+          minimum: 1
+      required:
+      - min_quantity
+      - purchase_price_cents
+      - renewal_price_cents
     RentalQuote:
       type: object
       properties:
@@ -33658,7 +33954,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/CartLine'
+            $ref: '#/components/schemas/QuotedCartLine'
         version:
           type: integer
         term_id:
@@ -33711,6 +34007,10 @@ components:
     RentalTermOption:
       type: object
       properties:
+        country_prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountryRetailPrice'
         id:
           type: string
           format: uuid
@@ -33730,17 +34030,12 @@ components:
           type: string
         allocation_mode:
           type: string
-        available:
-          type: integer
-          minimum: 0
         price_tiers:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/RentalPriceTier'
       required:
       - allocation_mode
-      - available
       - duration_kind
       - duration_value
       - id
