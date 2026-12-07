@@ -1,10 +1,9 @@
 {
-  "commit": "19f5f67335bbd888e9454914eca4a59acfce270c",
+  "commit": "daed0bbac15a3b0e9f7aba63b0833bf3aae1da87",
   "excludedOperations": ["sessions_destroy", "sessions_list"],
-  "operations": 85,
+  "operations": 126,
   "repository": "papaproxy/api",
-  "schemas": 142,
-  "sha256": "d7dbafaa536ef9828b542a4eb2639693d69d8e7cbcce21534360ebc93a006d94",
-  "source": "openapi.yml",
-  "localChanges": ["Independent customer add/subtract; existing wire types unchanged"]
+  "schemas": 240,
+  "sha256": "08a7f2daf0bf68a3f2df6c1b6733aab49c5c129440311eadad6b31ba66619096",
+  "source": "openapi.yml"
 }
