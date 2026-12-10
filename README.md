@@ -208,20 +208,40 @@ const generated = await client.proxies.generate({
 
 ### Reserve a mixed-term ISP cart
 
-Group the items by rental term and reserve them in one request. Pass the
-returned `order_id` to the existing checkout or cancellation method.
+Group the items by rental term and reserve them in one request. Use
+`reservation.orders` to show the terms, locations, quantities, and unit prices
+in the order summary. Pass the top-level `order_id` to checkout or cancellation.
+
+Set `independent_credentials` to `true` for a provisioned ISP package when
+each proxy must support its own password reset. Checkout defaults to
+`password_mode: "unique"` for these carts. Choose `"shared"` to give every
+proxy the same initial password.
 
 ```ts
 const reservation = await client.orders.reserveIspCart({
   body: {
     idempotency_key: crypto.randomUUID(),
+    independent_credentials: true,
     groups: [
       { term_id: monthlyTermId, items: [{ quantity: 1, location: { country_code: "us" } }] },
       { term_id: weeklyTermId, items: [{ quantity: 2, location: { country_code: "de" } }] },
     ],
   },
 });
+
+const billing = { gateway: "manual" } as const;
+const quote = await client.orders.quoteCheckout({ id: reservation.order_id, body: billing });
+const invoice = await client.orders.checkout({
+  id: reservation.order_id,
+  idempotencyKey: crypto.randomUUID(),
+  body: { ...billing, expected_total: quote.total, password_mode: "unique", status: "paid" },
+});
 ```
+
+Use `gateway: "manual"` and `status: "paid"` with administrator authorization
+when payment has already been collected outside ProxyRequest. For renewals,
+`quoteRenewal()` can also return the earliest and latest projected ISP expiry
+in `extended_until` and `extended_until_latest` respectively.
 
 ## Automatic retries and optimistic concurrency
 

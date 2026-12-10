@@ -3079,6 +3079,11 @@ export type OrdersQuoteCheckoutResponse = OperationResult<
 >;
 
 export interface OrdersResetProxyPasswordOptions {
+  idempotencyKey?: OperationParameter<
+    operations["orders_proxy_password_reset_create"],
+    "header",
+    "Idempotency-Key"
+  >;
   endpointId?: OperationParameter<
     operations["orders_proxy_password_reset_create"],
     "query",
@@ -3606,6 +3611,7 @@ export class OrdersResource {
         operationId: "orders_proxy_password_reset_create",
         method: "POST",
         path: "/orders/{id}/proxy-password/reset",
+        idempotent: true,
       },
       {
         path: {
@@ -3615,6 +3621,7 @@ export class OrdersResource {
           endpoint_id: options.endpointId,
         },
         headers: {
+          "Idempotency-Key": options.idempotencyKey,
           "Accept-Language": options.acceptLanguage,
         },
         ...(options.request === undefined ? {} : { request: options.request }),

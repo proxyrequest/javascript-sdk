@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## 4.6.0 (2026-12-10)
+
+- Reserve ISP carts with independent credentials and read the reserved orders, locations, quantities, and unit prices. Choose unique or shared initial passwords at checkout.
+- Record externally collected payments with administrator-authorized manual checkout and renewal, read projected ISP expiry in renewal quotes, and read the country on static connections.
+- Protect password resets with an idempotency key and synchronize models and reference with the current public contract.
+
 ## 4.5.0 (2026-12-07)
 
 - List and retrieve ZIP codes by package and pass a postal code string in proxy targeting, including codes with leading zeros.

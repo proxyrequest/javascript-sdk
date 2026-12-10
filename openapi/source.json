@@ -1,9 +1,9 @@
 {
-  "commit": "daed0bbac15a3b0e9f7aba63b0833bf3aae1da87",
+  "commit": "9e507e9367556dd5e88b8d55c19564265fef50fb",
   "excludedOperations": ["sessions_destroy", "sessions_list"],
   "operations": 126,
   "repository": "papaproxy/api",
-  "schemas": 240,
-  "sha256": "08a7f2daf0bf68a3f2df6c1b6733aab49c5c129440311eadad6b31ba66619096",
+  "schemas": 243,
+  "sha256": "66ffbfb8fccac26401708135c2cc17bc34d166546b9bea00b81e191ced6baa2d",
   "source": "openapi.yml"
 }

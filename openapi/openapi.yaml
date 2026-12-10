@@ -13498,9 +13498,9 @@ paths:
   /orders/{id}/checkout:
     post:
       operationId: orders_checkout_create
-      description: Create one shared billing invoice for this reservation using the
-        selected gateway, coupon and billing details. A repeated request returns the
-        existing invoice.
+      description: Create one shared billing invoice for this reservation. An administrator
+        can record payment collected externally with gateway=manual, status=paid,
+        the quoted expected_total and an idempotency key.
       summary: Check out a rental reservation
       parameters:
       - in: header
@@ -13550,8 +13550,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
           application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
@@ -13567,8 +13569,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
@@ -13584,8 +13588,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
         required: true
       security:
       - BearerAuth: []
@@ -14089,8 +14095,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
           application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
@@ -14106,8 +14114,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
@@ -14123,8 +14133,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
         required: true
       security:
       - BearerAuth: []
@@ -14289,6 +14301,14 @@ paths:
         password_rotation_status and read the new credentials after success.
       summary: Rotate the password for a static rental order
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+        description: Stable key for one logical mutation. Existing clients can send
+          idempotency_key in the JSON body.
       - in: query
         name: endpoint_id
         schema:
@@ -14484,8 +14504,9 @@ paths:
   /orders/{id}/renew:
     post:
       operationId: orders_renew_create
-      description: Create an invoice on this order for selected IPs or all eligible
-        IPs. The idempotency key prevents repeated charges.
+      description: Create an invoice for the selected or all eligible IPs. An administrator
+        can record external payment with invoice.gateway=manual, invoice.status=paid,
+        the quoted expected_total and an idempotency key.
       summary: Renew an order
       parameters:
       - in: header
@@ -14540,6 +14561,7 @@ paths:
                     crypto_currency: btc
                     payment_currency: payment currency
                     coupon_code: coupon code
+                    status: pending
                   idempotency_key: idempotency key
                   expected_total: 1
           application/x-www-form-urlencoded:
@@ -14562,6 +14584,7 @@ paths:
                     crypto_currency: btc
                     payment_currency: payment currency
                     coupon_code: coupon code
+                    status: pending
                   idempotency_key: idempotency key
                   expected_total: 1
           multipart/form-data:
@@ -14584,6 +14607,7 @@ paths:
                     crypto_currency: btc
                     payment_currency: payment currency
                     coupon_code: coupon code
+                    status: pending
                   idempotency_key: idempotency key
                   expected_total: 1
         required: true
@@ -15046,7 +15070,7 @@ paths:
   /orders/{id}/renew/quote:
     post:
       operationId: orders_renew_quote_create
-      description: Preview the complete price for a renewal, including billing adjustments,
+      description: Preview the complete price and projected ISP expiry for a renewal
         without creating an invoice.
       summary: Quote order renewal
       parameters:
@@ -15094,6 +15118,7 @@ paths:
                     crypto_currency: btc
                     payment_currency: payment currency
                     coupon_code: coupon code
+                    status: pending
           application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/RenewalSelectionRequest'
@@ -15114,6 +15139,7 @@ paths:
                     crypto_currency: btc
                     payment_currency: payment currency
                     coupon_code: coupon code
+                    status: pending
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/RenewalSelectionRequest'
@@ -15134,6 +15160,7 @@ paths:
                     crypto_currency: btc
                     payment_currency: payment currency
                     coupon_code: coupon code
+                    status: pending
         required: true
       security:
       - BearerAuth: []
@@ -15145,14 +15172,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenewalQuote'
               examples:
-                example:
-                  summary: Example response
+                TwoISPProxies:
                   value:
-                    total: 1
+                    total: 600
                     currency: USD
                     endpoint_ids:
                     - 550e8400-e29b-41d4-a716-446655440001
-                    quantity: 1
+                    - 550e8400-e29b-41d4-a716-446655440002
+                    quantity: 2
+                    extended_until: '2026-12-15T12:30:00Z'
+                    extended_until_latest: '2026-12-16T12:30:00Z'
+                  summary: Two ISP proxies
           description: The operation completed successfully.
         '400':
           description: The request is malformed or violates a business rule.
@@ -15372,6 +15402,7 @@ paths:
                         address_id: 550e8400-e29b-41d4-a716-446655440001
                         source_ip: source ip
                         host: proxy.example.net
+                        country_code: us
                         http_port: 1
                         socks_port: 1
                         state: active
@@ -15458,6 +15489,7 @@ paths:
                       failed: 1
                       failure_reason: failure reason
                       fulfillment_deadline: '2026-07-01T12:30:00Z'
+                    independent_credentials: true
                     credential_mode: shared
                     capabilities:
                       key: value
@@ -16455,8 +16487,10 @@ paths:
   /orders/isp-cart/purchase:
     post:
       operationId: orders_isp_cart_purchase_create
-      description: Reserve every rental term in one transaction. Use the returned
-        order ID to check out or cancel the complete cart.
+      description: Reserve every rental term in one transaction. Use the top-level
+        order ID to check out or cancel the complete cart. The orders list contains
+        the anchor and its members with the locations and unit prices recorded at
+        reservation.
       summary: Reserve an ISP cart
       parameters:
       - in: header
@@ -16492,6 +16526,7 @@ paths:
               example:
                 summary: Example request
                 value:
+                  independent_credentials: true
                   groups:
                   - term_id: 550e8400-e29b-41d4-a716-446655440001
                     items:
@@ -16510,6 +16545,7 @@ paths:
               example:
                 summary: Example request
                 value:
+                  independent_credentials: true
                   groups:
                   - term_id: 550e8400-e29b-41d4-a716-446655440001
                     items:
@@ -16528,6 +16564,7 @@ paths:
               example:
                 summary: Example request
                 value:
+                  independent_credentials: true
                   groups:
                   - term_id: 550e8400-e29b-41d4-a716-446655440001
                     items:
@@ -16553,8 +16590,22 @@ paths:
                 example:
                   summary: Example response
                   value:
+                    independent_credentials: true
                     order_id: 550e8400-e29b-41d4-a716-446655440003
                     reserved_until: '2026-07-01T12:30:00Z'
+                    orders:
+                    - order_id: 550e8400-e29b-41d4-a716-446655440003
+                      term_id: 550e8400-e29b-41d4-a716-446655440001
+                      quantity: 1
+                      items:
+                      - quantity: 1
+                        location:
+                          operator: operator
+                          country_code: us
+                          region_id: 550e8400-e29b-41d4-a716-446655440001
+                          city_id: 550e8400-e29b-41d4-a716-446655440001
+                        operator: operator
+                        unit_price_cents: 1
           description: The resource or action result was created successfully.
         '409':
           content:
@@ -21772,6 +21823,7 @@ paths:
                         address_id: 550e8400-e29b-41d4-a716-446655440001
                         source_ip: source ip
                         host: proxy.example.net
+                        country_code: us
                         http_port: 1
                         socks_port: 1
                         state: active
@@ -21945,6 +21997,7 @@ paths:
                       address_id: 550e8400-e29b-41d4-a716-446655440001
                       source_ip: source ip
                       host: proxy.example.net
+                      country_code: us
                       http_port: 1
                       socks_port: 1
                       state: active
@@ -22187,6 +22240,7 @@ paths:
                       address_id: 550e8400-e29b-41d4-a716-446655440001
                       source_ip: source ip
                       host: proxy.example.net
+                      country_code: us
                       http_port: 1
                       socks_port: 1
                       state: active
@@ -23861,9 +23915,9 @@ paths:
   /static/purchases/{id}/checkout:
     post:
       operationId: static_purchases_checkout_create
-      description: Create one shared billing invoice for this reservation using the
-        selected gateway, coupon and billing details. A repeated request returns the
-        existing invoice.
+      description: Create one shared billing invoice for this reservation. An administrator
+        can record payment collected externally with gateway=manual, status=paid,
+        the quoted expected_total and an idempotency key.
       summary: Check out a rental reservation
       parameters:
       - in: header
@@ -23913,8 +23967,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
           application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
@@ -23930,8 +23986,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
@@ -23947,8 +24005,10 @@ paths:
                   crypto_currency: btc
                   payment_currency: payment currency
                   coupon_code: coupon code
+                  status: pending
                   expected_total: 1
                   idempotency_key: idempotency key
+                  password_mode: unique
         required: true
       security:
       - BearerAuth: []
@@ -31051,6 +31111,8 @@ components:
     IspCartPurchaseRequest:
       type: object
       properties:
+        independent_credentials:
+          type: boolean
         groups:
           type: array
           items:
@@ -31065,15 +31127,61 @@ components:
     IspCartReservation:
       type: object
       properties:
+        independent_credentials:
+          type: boolean
         order_id:
           type: string
           format: uuid
         reserved_until:
           type: string
           format: date-time
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/IspCartReservedOrder'
       required:
       - order_id
+      - orders
       - reserved_until
+    IspCartReservedLine:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          maximum: 10000
+          minimum: 1
+        location:
+          $ref: '#/components/schemas/LocationSelection'
+        operator:
+          type: string
+          maxLength: 100
+        unit_price_cents:
+          type: integer
+          minimum: 0
+      required:
+      - location
+      - quantity
+    IspCartReservedOrder:
+      type: object
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        term_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IspCartReservedLine'
+      required:
+      - items
+      - order_id
+      - quantity
+      - term_id
     KindEnum:
       enum:
       - purchase
@@ -32668,6 +32776,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WebhookList'
+    PasswordModeEnum:
+      enum:
+      - unique
+      - shared
+      type: string
+      description: '* `unique` - unique * `shared` - shared'
     PasswordRecoveryResponse:
       type: object
       properties:
@@ -33566,6 +33680,11 @@ components:
         coupon_code:
           type: string
           maxLength: 64
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceCreateRequestStatusEnum'
+          description: For payment only. Paid requires the Manual gateway and administrator
+            authorization. * `pending` - pending * `paid` - paid
       required:
       - gateway
     RenewalQuote:
@@ -33584,6 +33703,15 @@ components:
         quantity:
           type: integer
           minimum: 1
+        extended_until:
+          type: string
+          format: date-time
+          description: Earliest projected ISP rental expiry after renewal.
+        extended_until_latest:
+          type: string
+          format: date-time
+          description: Latest projected ISP rental expiry, if it differs from the
+            earliest.
       required:
       - currency
       - endpoint_ids
@@ -33702,6 +33830,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RentalDetailInvoice'
+        independent_credentials:
+          type: boolean
         credential_mode:
           $ref: '#/components/schemas/CredentialModeEnum'
         capabilities:
@@ -34527,6 +34657,11 @@ components:
         coupon_code:
           type: string
           maxLength: 64
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceCreateRequestStatusEnum'
+          description: For payment only. Paid requires the Manual gateway and administrator
+            authorization. * `pending` - pending * `paid` - paid
         expected_total:
           type: integer
           minimum: 0
@@ -34536,6 +34671,10 @@ components:
           writeOnly: true
           minLength: 1
           maxLength: 128
+        password_mode:
+          allOf:
+          - $ref: '#/components/schemas/PasswordModeEnum'
+          writeOnly: true
       required:
       - gateway
     StaticConnection:
@@ -34554,6 +34693,8 @@ components:
         source_ip:
           type: string
         host:
+          type: string
+        country_code:
           type: string
         http_port:
           type: integer

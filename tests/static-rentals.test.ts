@@ -1,6 +1,12 @@
 import { expect, expectTypeOf, it } from "vitest";
 import { ProxyRequestClient } from "../src/index.js";
-import type { IspCartPurchaseRequest, IspCartReservation } from "../src/models.js";
+import type {
+  IspCartPurchaseRequest,
+  IspCartReservation,
+  IspCartReservedOrder,
+  PasswordModeEnum,
+  RenewalQuote,
+} from "../src/models.js";
 
 const orderId = "21040a7e-82de-4c46-80df-d3eb7c62b746";
 const offerId = "ad416ba3-2913-4c84-8432-1468a67765b2";
@@ -51,9 +57,25 @@ it("reserves multiple ISP terms and retries the same cart with the same key", as
       },
     ],
     idempotency_key: "isp-cart-1",
+    independent_credentials: true,
   };
   const reservation: IspCartReservation = {
+    independent_credentials: true,
     order_id: orderId,
+    orders: [
+      {
+        order_id: orderId,
+        term_id: "57de15c0-1e46-4347-98a6-f03369233258",
+        quantity: 1,
+        items: [{ quantity: 1, location: { country_code: "us" }, unit_price_cents: 600 }],
+      },
+      {
+        order_id: "e4837a62-5242-4c2b-ab03-1b06d063c56f",
+        term_id: "c5b51265-2dad-46b1-8cc6-ee9b01f5a782",
+        quantity: 2,
+        items: [{ quantity: 2, location: { country_code: "de" }, unit_price_cents: 200 }],
+      },
+    ],
     reserved_until: "2026-07-01T12:30:00Z",
   };
   const requests: Request[] = [];
@@ -79,6 +101,7 @@ it("reserves multiple ISP terms and retries the same cart with the same key", as
 
   const response = await client.orders.reserveIspCartWithResponse({ body });
   expectTypeOf(response.data).toEqualTypeOf<IspCartReservation>();
+  expectTypeOf(response.data.orders).toEqualTypeOf<IspCartReservedOrder[]>();
   expect(response).toMatchObject({ data: reservation, statusCode: 201, idempotencyReplayed: true });
   expect(requests).toHaveLength(3);
   for (const request of requests) {
@@ -97,6 +120,84 @@ it("reserves multiple ISP terms and retries the same cart with the same key", as
   expect(requests).toHaveLength(4);
 });
 
+it.each<PasswordModeEnum>(["unique", "shared"])(
+  "sends the %s password mode in a paid ISP checkout",
+  async (passwordMode) => {
+    const idempotencyKey = "isp-checkout";
+    const body = {
+      expected_total: 1000,
+      gateway: "manual",
+      password_mode: passwordMode,
+      status: "paid",
+    } as const;
+    const client = ProxyRequestClient.withApiKey("synthetic", {
+      fetch: async (input, init) => {
+        const request = new Request(input, init);
+        expect(new URL(request.url).pathname).toBe(`/api/v1/orders/${orderId}/checkout`);
+        expect(request.headers.get("Idempotency-Key")).toBe(idempotencyKey);
+        expect(await request.json()).toEqual(body);
+        return Response.json({ id: "invoice" }, { status: 201 });
+      },
+    });
+    await client.orders.checkout({ id: orderId, idempotencyKey, body });
+  },
+);
+
+it("keeps password mode and paid status optional for legacy checkout", async () => {
+  const client = ProxyRequestClient.withApiKey("synthetic", {
+    fetch: async (input, init) => {
+      expect(await new Request(input, init).json()).toEqual({ gateway: "balance" });
+      return Response.json({ id: "invoice" }, { status: 201 });
+    },
+  });
+  await client.orders.checkout({ id: orderId, body: { gateway: "balance" } });
+});
+
+it("returns ISP renewal expiry projections and sends paid status with the renewal invoice", async () => {
+  const selection = {
+    all_endpoints: true,
+    invoice: { gateway: "manual" as const },
+    term_id: "57de15c0-1e46-4347-98a6-f03369233258",
+  };
+  const quoteBody: RenewalQuote = {
+    currency: "USD",
+    endpoint_ids: ["78b4ccde-49a7-4e1d-99ce-b56b875d8a11", "e4837a62-5242-4c2b-ab03-1b06d063c56f"],
+    extended_until: "2026-12-15T12:30:00Z",
+    extended_until_latest: "2026-12-16T12:30:00Z",
+    quantity: 2,
+    total: 600,
+  };
+  const client = ProxyRequestClient.withApiKey("synthetic", {
+    fetch: async (input, init) => {
+      const request = new Request(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === `/api/v1/orders/${orderId}/renew/quote`) {
+        expect(await request.json()).toEqual(selection);
+        return Response.json(quoteBody);
+      }
+      expect(path).toBe(`/api/v1/orders/${orderId}/renew`);
+      expect(request.headers.get("Idempotency-Key")).toBe("isp-renewal");
+      expect(await request.json()).toEqual({
+        ...selection,
+        expected_total: quoteBody.total,
+        invoice: { gateway: "manual", status: "paid" },
+      });
+      return Response.json({ id: "invoice" }, { status: 201 });
+    },
+  });
+  const quote = await client.orders.quoteRenewal({ id: orderId, body: selection });
+  expect(quote).toEqual(quoteBody);
+  await client.orders.renew({
+    id: orderId,
+    idempotencyKey: "isp-renewal",
+    body: {
+      ...selection,
+      expected_total: quote.total,
+      invoice: { ...selection.invoice, status: "paid" },
+    },
+  });
+});
+
 it.each([200, 202])("returns HTTP %i for shared and provider password resets", async (status) => {
   const endpointId = status === 202 ? "78b4ccde-49a7-4e1d-99ce-b56b875d8a11" : undefined;
   const client = ProxyRequestClient.withApiKey("synthetic", {
@@ -106,11 +207,13 @@ it.each([200, 202])("returns HTTP %i for shared and provider password resets", a
       expect(request.method).toBe("POST");
       expect(url.pathname).toBe(`/api/v1/orders/${orderId}/proxy-password/reset`);
       expect(url.searchParams.get("endpoint_id")).toBe(endpointId ?? null);
+      expect(request.headers.get("Idempotency-Key")).toBe("isp-reset");
       return Response.json({ success: true, message: "ok" }, { status });
     },
   });
   const response = await client.orders.resetProxyPasswordWithResponse({
     id: orderId,
+    idempotencyKey: "isp-reset",
     ...(endpointId ? { endpointId } : {}),
   });
   expect(response.statusCode).toBe(status);

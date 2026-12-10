@@ -4,17 +4,17 @@
     "id": "javascript",
     "label": "JavaScript / TypeScript",
     "language": "TypeScript",
-    "version": "4.5.0",
+    "version": "4.6.0",
     "package": "@proxyrequest/sdk",
     "runtime": "Node.js 22 or later",
     "install": "npm install @proxyrequest/sdk",
     "openapi": {
-      "commit": "daed0bbac15a3b0e9f7aba63b0833bf3aae1da87",
+      "commit": "9e507e9367556dd5e88b8d55c19564265fef50fb",
       "excludedOperations": ["sessions_destroy", "sessions_list"],
       "operations": 126,
       "repository": "papaproxy/api",
-      "schemas": 240,
-      "sha256": "08a7f2daf0bf68a3f2df6c1b6733aab49c5c129440311eadad6b31ba66619096",
+      "schemas": 243,
+      "sha256": "66ffbfb8fccac26401708135c2cc17bc34d166546b9bea00b81e191ced6baa2d",
       "source": "openapi.yml"
     }
   },
@@ -1599,7 +1599,7 @@
           "operationId": "static_purchases_checkout_create",
           "name": "checkout",
           "summary": "Check out a rental reservation",
-          "description": "Create one shared billing invoice for this reservation using the selected gateway, coupon and billing details. A repeated request returns the existing invoice.",
+          "description": "Create one shared billing invoice for this reservation. An administrator can record payment collected externally with gateway=manual, status=paid, the quoted expected_total and an idempotency key.",
           "httpMethod": "POST",
           "path": "/static/purchases/{id}/checkout",
           "signatures": [
@@ -9265,7 +9265,7 @@
           "operationId": "orders_checkout_create",
           "name": "checkout",
           "summary": "Check out a rental reservation",
-          "description": "Create one shared billing invoice for this reservation using the selected gateway, coupon and billing details. A repeated request returns the existing invoice.",
+          "description": "Create one shared billing invoice for this reservation. An administrator can record payment collected externally with gateway=manual, status=paid, the quoted expected_total and an idempotency key.",
           "httpMethod": "POST",
           "path": "/orders/{id}/checkout",
           "signatures": [
@@ -9529,6 +9529,16 @@
           ],
           "parameters": [
             {
+              "name": "idempotencyKey",
+              "wireName": "Idempotency-Key",
+              "in": "header",
+              "required": false,
+              "type": "string",
+              "description": "Stable key for one logical mutation. Existing clients can send idempotency_key in the JSON body.",
+              "example": "{Idempotency-Key}",
+              "modelRefs": []
+            },
+            {
               "name": "endpointId",
               "wireName": "endpoint_id",
               "in": "query",
@@ -9625,7 +9635,7 @@
           "operationId": "orders_renew_create",
           "name": "renew",
           "summary": "Renew an order",
-          "description": "Create an invoice on this order for selected IPs or all eligible IPs. The idempotency key prevents repeated charges.",
+          "description": "Create an invoice for the selected or all eligible IPs. An administrator can record external payment with invoice.gateway=manual, invoice.status=paid, the quoted expected_total and an idempotency key.",
           "httpMethod": "POST",
           "path": "/orders/{id}/renew",
           "signatures": [
@@ -9761,7 +9771,7 @@
           "operationId": "orders_renew_quote_create",
           "name": "quoteRenewal",
           "summary": "Quote order renewal",
-          "description": "Preview the complete price for a renewal, including billing adjustments, without creating an invoice.",
+          "description": "Preview the complete price and projected ISP expiry for a renewal without creating an invoice.",
           "httpMethod": "POST",
           "path": "/orders/{id}/renew/quote",
           "signatures": [
@@ -10519,7 +10529,7 @@
           "operationId": "orders_isp_cart_purchase_create",
           "name": "reserveIspCart",
           "summary": "Reserve an ISP cart",
-          "description": "Reserve every rental term in one transaction. Use the returned order ID to check out or cancel the complete cart.",
+          "description": "Reserve every rental term in one transaction. Use the top-level order ID to check out or cancel the complete cart. The orders list contains the anchor and its members with the locations and unit prices recorded at reservation.",
           "httpMethod": "POST",
           "path": "/orders/isp-cart/purchase",
           "signatures": [
@@ -19075,6 +19085,13 @@
       "description": "",
       "fields": [
         {
+          "name": "independent_credentials",
+          "type": "boolean",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
           "name": "groups",
           "type": "IspCartGroupRequest[]",
           "required": true,
@@ -19096,6 +19113,13 @@
       "description": "",
       "fields": [
         {
+          "name": "independent_credentials",
+          "type": "boolean",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
           "name": "order_id",
           "type": "string",
           "required": true,
@@ -19108,6 +19132,83 @@
           "required": true,
           "description": "",
           "modelRefs": []
+        },
+        {
+          "name": "orders",
+          "type": "IspCartReservedOrder[]",
+          "required": true,
+          "description": "",
+          "modelRefs": ["IspCartReservedOrder"]
+        }
+      ]
+    },
+    {
+      "name": "IspCartReservedLine",
+      "kind": "type",
+      "description": "",
+      "fields": [
+        {
+          "name": "quantity",
+          "type": "number",
+          "required": true,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "location",
+          "type": "LocationSelection",
+          "required": true,
+          "description": "",
+          "modelRefs": ["LocationSelection"]
+        },
+        {
+          "name": "operator",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "unit_price_cents",
+          "type": "number",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        }
+      ]
+    },
+    {
+      "name": "IspCartReservedOrder",
+      "kind": "type",
+      "description": "",
+      "fields": [
+        {
+          "name": "order_id",
+          "type": "string",
+          "required": true,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "term_id",
+          "type": "string",
+          "required": true,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "quantity",
+          "type": "number",
+          "required": true,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "items",
+          "type": "IspCartReservedLine[]",
+          "required": true,
+          "description": "",
+          "modelRefs": ["IspCartReservedLine"]
         }
       ]
     },
@@ -21573,6 +21674,12 @@
       ]
     },
     {
+      "name": "PasswordModeEnum",
+      "kind": "enum",
+      "description": "* `unique` - unique * `shared` - shared",
+      "fields": []
+    },
+    {
       "name": "PasswordRecoveryResponse",
       "kind": "type",
       "description": "",
@@ -23131,6 +23238,13 @@
           "required": false,
           "description": "",
           "modelRefs": []
+        },
+        {
+          "name": "status",
+          "type": "InvoiceCreateRequestStatusEnum",
+          "required": false,
+          "description": "For payment only. Paid requires the Manual gateway and administrator authorization. * `pending` - pending * `paid` - paid",
+          "modelRefs": ["InvoiceCreateRequestStatusEnum"]
         }
       ]
     },
@@ -23165,6 +23279,20 @@
           "type": "number",
           "required": true,
           "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "extended_until",
+          "type": "string",
+          "required": false,
+          "description": "Earliest projected ISP rental expiry after renewal.",
+          "modelRefs": []
+        },
+        {
+          "name": "extended_until_latest",
+          "type": "string",
+          "required": false,
+          "description": "Latest projected ISP rental expiry, if it differs from the earliest.",
           "modelRefs": []
         }
       ]
@@ -23406,6 +23534,13 @@
           "required": true,
           "description": "",
           "modelRefs": ["RentalDetailInvoice"]
+        },
+        {
+          "name": "independent_credentials",
+          "type": "boolean",
+          "required": false,
+          "description": "",
+          "modelRefs": []
         },
         {
           "name": "credential_mode",
@@ -24823,6 +24958,13 @@
           "modelRefs": []
         },
         {
+          "name": "status",
+          "type": "InvoiceCreateRequestStatusEnum",
+          "required": false,
+          "description": "For payment only. Paid requires the Manual gateway and administrator authorization. * `pending` - pending * `paid` - paid",
+          "modelRefs": ["InvoiceCreateRequestStatusEnum"]
+        },
+        {
           "name": "expected_total",
           "type": "number",
           "required": false,
@@ -24835,6 +24977,13 @@
           "required": false,
           "description": "",
           "modelRefs": []
+        },
+        {
+          "name": "password_mode",
+          "type": "PasswordModeEnum",
+          "required": false,
+          "description": "",
+          "modelRefs": ["PasswordModeEnum"]
         }
       ]
     },
@@ -24882,6 +25031,13 @@
           "name": "host",
           "type": "string",
           "required": true,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "country_code",
+          "type": "string",
+          "required": false,
           "description": "",
           "modelRefs": []
         },
