@@ -938,7 +938,7 @@ export interface paths {
     put?: never;
     /**
      * Check out a rental reservation
-     * @description Create one shared billing invoice for this reservation using the selected gateway, coupon and billing details. A repeated request returns the existing invoice.
+     * @description Create one shared billing invoice for this reservation. An administrator can record payment collected externally with gateway=manual, status=paid, the quoted expected_total and an idempotency key.
      */
     post: operations["orders_checkout_create"];
     delete?: never;
@@ -998,7 +998,7 @@ export interface paths {
     put?: never;
     /**
      * Renew an order
-     * @description Create an invoice on this order for selected IPs or all eligible IPs. The idempotency key prevents repeated charges.
+     * @description Create an invoice for the selected or all eligible IPs. An administrator can record external payment with invoice.gateway=manual, invoice.status=paid, the quoted expected_total and an idempotency key.
      */
     post: operations["orders_renew_create"];
     delete?: never;
@@ -1018,7 +1018,7 @@ export interface paths {
     put?: never;
     /**
      * Quote order renewal
-     * @description Preview the complete price for a renewal, including billing adjustments, without creating an invoice.
+     * @description Preview the complete price and projected ISP expiry for a renewal without creating an invoice.
      */
     post: operations["orders_renew_quote_create"];
     delete?: never;
@@ -1122,7 +1122,7 @@ export interface paths {
     put?: never;
     /**
      * Reserve an ISP cart
-     * @description Reserve every rental term in one transaction. Use the returned order ID to check out or cancel the complete cart.
+     * @description Reserve every rental term in one transaction. Use the top-level order ID to check out or cancel the complete cart. The orders list contains the anchor and its members with the locations and unit prices recorded at reservation.
      */
     post: operations["orders_isp_cart_purchase_create"];
     delete?: never;
@@ -1822,7 +1822,7 @@ export interface paths {
     put?: never;
     /**
      * Check out a rental reservation
-     * @description Create one shared billing invoice for this reservation using the selected gateway, coupon and billing details. A repeated request returns the existing invoice.
+     * @description Create one shared billing invoice for this reservation. An administrator can record payment collected externally with gateway=manual, status=paid, the quoted expected_total and an idempotency key.
      */
     post: operations["static_purchases_checkout_create"];
     delete?: never;
@@ -3160,12 +3160,29 @@ export interface components {
     IspCartPurchaseRequest: {
       groups: components["schemas"]["IspCartGroupRequest"][];
       idempotency_key: string;
+      independent_credentials?: boolean;
     };
     IspCartReservation: {
+      independent_credentials?: boolean;
       /** Format: uuid */
       order_id: string;
+      orders: components["schemas"]["IspCartReservedOrder"][];
       /** Format: date-time */
       reserved_until: string;
+    };
+    IspCartReservedLine: {
+      location: components["schemas"]["LocationSelection"];
+      operator?: string;
+      quantity: number;
+      unit_price_cents?: number;
+    };
+    IspCartReservedOrder: {
+      items: components["schemas"]["IspCartReservedLine"][];
+      /** Format: uuid */
+      order_id: string;
+      quantity: number;
+      /** Format: uuid */
+      term_id: string;
     };
     /**
      * @description * `purchase` - purchase * `renewal` - renewal
@@ -4002,6 +4019,11 @@ export interface components {
       previous?: string | null;
       results: components["schemas"]["WebhookList"][];
     };
+    /**
+     * @description * `unique` - unique * `shared` - shared
+     * @enum {string}
+     */
+    PasswordModeEnum: "unique" | "shared";
     PasswordRecoveryResponse: {
       /** Format: email */
       email: string;
@@ -4419,10 +4441,22 @@ export interface components {
       crypto_currency?: components["schemas"]["CryptoCurrencyEnum"];
       gateway: components["schemas"]["InvoiceCreateRequestGatewayEnum"];
       payment_currency?: string;
+      /** @description For payment only. Paid requires the Manual gateway and administrator authorization. * `pending` - pending * `paid` - paid */
+      status?: components["schemas"]["InvoiceCreateRequestStatusEnum"];
     };
     RenewalQuote: {
       currency: string;
       endpoint_ids: string[];
+      /**
+       * Format: date-time
+       * @description Earliest projected ISP rental expiry after renewal.
+       */
+      extended_until?: string;
+      /**
+       * Format: date-time
+       * @description Latest projected ISP rental expiry, if it differs from the earliest.
+       */
+      extended_until_latest?: string;
       quantity: number;
       total: number;
     };
@@ -4453,6 +4487,7 @@ export interface components {
       fulfilled?: number;
       gateways?: components["schemas"]["RentalGateway"][];
       groups: components["schemas"]["RentalDetailGroup"][];
+      independent_credentials?: boolean;
       /** Format: uuid */
       invoice_id: string | null;
       invoices: components["schemas"]["RentalDetailInvoice"][];
@@ -4807,7 +4842,10 @@ export interface components {
       expected_total?: number;
       gateway: components["schemas"]["InvoiceCreateRequestGatewayEnum"];
       idempotency_key?: string;
+      password_mode?: components["schemas"]["PasswordModeEnum"];
       payment_currency?: string;
+      /** @description For payment only. Paid requires the Manual gateway and administrator authorization. * `pending` - pending * `paid` - paid */
+      status?: components["schemas"]["InvoiceCreateRequestStatusEnum"];
     };
     StaticConnection: {
       /** Format: uuid */
@@ -4815,6 +4853,7 @@ export interface components {
       asn: components["schemas"]["StaticASN"] | null;
       /** Format: uuid */
       assignment_id: string;
+      country_code?: string;
       host: string;
       http_port: number | null;
       password?: string;
@@ -11219,6 +11258,8 @@ export interface operations {
       header?: {
         /** @description Preferred language for human-readable API errors. Supported languages: en, ru, uk, de, it, fr, es. Regional language tags and quality weights are accepted; unsupported or omitted values use English. */
         "Accept-Language"?: string;
+        /** @description Stable key for one logical mutation. Existing clients can send idempotency_key in the JSON body. */
+        "Idempotency-Key"?: string;
       };
       path: {
         id: string;
