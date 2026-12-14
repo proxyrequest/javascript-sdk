@@ -4,17 +4,17 @@
     "id": "javascript",
     "label": "JavaScript / TypeScript",
     "language": "TypeScript",
-    "version": "4.6.0",
+    "version": "4.7.0",
     "package": "@proxyrequest/sdk",
     "runtime": "Node.js 22 or later",
     "install": "npm install @proxyrequest/sdk",
     "openapi": {
-      "commit": "9e507e9367556dd5e88b8d55c19564265fef50fb",
+      "commit": "677519cf651a3514c1f0c764817a94900696afca",
       "excludedOperations": ["sessions_destroy", "sessions_list"],
       "operations": 126,
       "repository": "papaproxy/api",
-      "schemas": 243,
-      "sha256": "66ffbfb8fccac26401708135c2cc17bc34d166546b9bea00b81e191ced6baa2d",
+      "schemas": 246,
+      "sha256": "9696638ac34c80739aaab3e1a56e44731542ddf4f92caafd40661dc08f5006e7",
       "source": "openapi.yml"
     }
   },
@@ -9443,9 +9443,9 @@
           "body": {
             "name": "body",
             "required": true,
-            "type": "StaticCheckoutRequest",
+            "type": "StaticCheckoutQuoteRequest",
             "description": "",
-            "modelRefs": ["StaticCheckoutRequest"]
+            "modelRefs": ["StaticCheckoutQuoteRequest"]
           },
           "returns": {
             "type": "CheckoutQuote",
@@ -9511,7 +9511,7 @@
           "operationId": "orders_proxy_password_reset_create",
           "name": "resetProxyPassword",
           "summary": "Rotate the password for a static rental order",
-          "description": "Rotate all supported credentials in the order, or select the shared credential group of one endpoint. Supplier resets return 202. Poll the endpoint password_rotation_status and read the new credentials after success.",
+          "description": "Rotate all supported credentials in the order, or select the shared credential group of one endpoint. An active superuser API key may supply a generated 24-character lowercase hexadecimal password for one eligible, independently provisioned ProxyVenture endpoint with an Idempotency-Key header. Supplier resets return 202. Poll the endpoint password_rotation_status and read the new credentials after success.",
           "httpMethod": "POST",
           "path": "/orders/{id}/proxy-password/reset",
           "signatures": [
@@ -9570,7 +9570,13 @@
               "modelRefs": []
             }
           ],
-          "body": null,
+          "body": {
+            "name": "body",
+            "required": false,
+            "type": "StaticPasswordResetRequest",
+            "description": "",
+            "modelRefs": ["StaticPasswordResetRequest"]
+          },
           "returns": {
             "type": "ProxyPasswordResetResponse",
             "description": "The operation completed successfully.",
@@ -9628,7 +9634,7 @@
           ],
           "example": {
             "language": "typescript",
-            "code": "const result = await client.orders.resetProxyPassword({\n  id: \"550e8400-e29b-41d4-a716-446655440000\"\n});"
+            "code": "const result = await client.orders.resetProxyPassword({\n  id: \"550e8400-e29b-41d4-a716-446655440000\",\n  body: {}\n});"
           }
         },
         {
@@ -16276,6 +16282,13 @@
       "description": "",
       "fields": [
         {
+          "name": "supports_explicit_credentials",
+          "type": "boolean",
+          "required": false,
+          "description": "This administrator key may supply one username and password per IP at paid checkout.",
+          "modelRefs": []
+        },
+        {
           "name": "total",
           "type": "number",
           "required": true,
@@ -19209,6 +19222,27 @@
           "required": true,
           "description": "",
           "modelRefs": ["IspCartReservedLine"]
+        }
+      ]
+    },
+    {
+      "name": "IspCredentialRequest",
+      "kind": "type",
+      "description": "",
+      "fields": [
+        {
+          "name": "username",
+          "type": "string",
+          "required": true,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "password",
+          "type": "string",
+          "required": true,
+          "description": "",
+          "modelRefs": []
         }
       ]
     },
@@ -24897,6 +24931,97 @@
       "fields": []
     },
     {
+      "name": "StaticCheckoutQuoteRequest",
+      "kind": "type",
+      "description": "Invoice transport validation with an explicitly composed application command.",
+      "fields": [
+        {
+          "name": "country_code",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "company_vat_number",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "company_name",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "company_registration_number",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "gateway",
+          "type": "InvoiceCreateRequestGatewayEnum",
+          "required": true,
+          "description": "",
+          "modelRefs": ["InvoiceCreateRequestGatewayEnum"]
+        },
+        {
+          "name": "crypto_currency",
+          "type": "CryptoCurrencyEnum",
+          "required": false,
+          "description": "",
+          "modelRefs": ["CryptoCurrencyEnum"]
+        },
+        {
+          "name": "payment_currency",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "coupon_code",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "status",
+          "type": "InvoiceCreateRequestStatusEnum",
+          "required": false,
+          "description": "For payment only. Paid requires the Manual gateway and administrator authorization. * `pending` - pending * `paid` - paid",
+          "modelRefs": ["InvoiceCreateRequestStatusEnum"]
+        },
+        {
+          "name": "expected_total",
+          "type": "number",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        },
+        {
+          "name": "password_mode",
+          "type": "PasswordModeEnum",
+          "required": false,
+          "description": "",
+          "modelRefs": ["PasswordModeEnum"]
+        }
+      ]
+    },
+    {
       "name": "StaticCheckoutRequest",
       "kind": "type",
       "description": "Invoice transport validation with an explicitly composed application command.",
@@ -24984,6 +25109,13 @@
           "required": false,
           "description": "",
           "modelRefs": ["PasswordModeEnum"]
+        },
+        {
+          "name": "credentials",
+          "type": "IspCredentialRequest[]",
+          "required": false,
+          "description": "Administrator API key only, for paid manual ISP checkout with independent credentials. Supply one unique username per IP in reservation orders/line order. Passwords must match password_mode. Both fields are 24 lowercase hex characters.",
+          "modelRefs": ["IspCredentialRequest"]
         }
       ]
     },
@@ -25104,6 +25236,20 @@
         },
         {
           "name": "detail",
+          "type": "string",
+          "required": false,
+          "description": "",
+          "modelRefs": []
+        }
+      ]
+    },
+    {
+      "name": "StaticPasswordResetRequest",
+      "kind": "type",
+      "description": "",
+      "fields": [
+        {
+          "name": "password",
           "type": "string",
           "required": false,
           "description": "",

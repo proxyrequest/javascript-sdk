@@ -978,7 +978,7 @@ export interface paths {
     put?: never;
     /**
      * Rotate the password for a static rental order
-     * @description Rotate all supported credentials in the order, or select the shared credential group of one endpoint. Supplier resets return 202. Poll the endpoint password_rotation_status and read the new credentials after success.
+     * @description Rotate all supported credentials in the order, or select the shared credential group of one endpoint. An active superuser API key may supply a generated 24-character lowercase hexadecimal password for one eligible, independently provisioned ProxyVenture endpoint with an Idempotency-Key header. Supplier resets return 202. Poll the endpoint password_rotation_status and read the new credentials after success.
      */
     post: operations["orders_proxy_password_reset_create"];
     delete?: never;
@@ -2266,6 +2266,8 @@ export interface components {
     CheckoutQuote: {
       currency: string;
       groups: components["schemas"]["PurchaseGroup"][];
+      /** @description This administrator key may supply one username and password per IP at paid checkout. */
+      supports_explicit_credentials?: boolean;
       total: number;
     };
     /**
@@ -3183,6 +3185,10 @@ export interface components {
       quantity: number;
       /** Format: uuid */
       term_id: string;
+    };
+    IspCredentialRequest: {
+      password: string;
+      username: string;
     };
     /**
      * @description * `purchase` - purchase * `renewal` - renewal
@@ -4832,12 +4838,30 @@ export interface components {
      */
     StaticCancellationStatusEnum: "expired";
     /** @description Invoice transport validation with an explicitly composed application command. */
+    StaticCheckoutQuoteRequest: {
+      company_name?: string;
+      company_registration_number?: string;
+      company_vat_number?: string;
+      country_code?: string;
+      coupon_code?: string;
+      crypto_currency?: components["schemas"]["CryptoCurrencyEnum"];
+      expected_total?: number;
+      gateway: components["schemas"]["InvoiceCreateRequestGatewayEnum"];
+      idempotency_key?: string;
+      password_mode?: components["schemas"]["PasswordModeEnum"];
+      payment_currency?: string;
+      /** @description For payment only. Paid requires the Manual gateway and administrator authorization. * `pending` - pending * `paid` - paid */
+      status?: components["schemas"]["InvoiceCreateRequestStatusEnum"];
+    };
+    /** @description Invoice transport validation with an explicitly composed application command. */
     StaticCheckoutRequest: {
       company_name?: string;
       company_registration_number?: string;
       company_vat_number?: string;
       country_code?: string;
       coupon_code?: string;
+      /** @description Administrator API key only, for paid manual ISP checkout with independent credentials. Supply one unique username per IP in reservation orders/line order. Passwords must match password_mode. Both fields are 24 lowercase hex characters. */
+      credentials?: components["schemas"]["IspCredentialRequest"][];
       crypto_currency?: components["schemas"]["CryptoCurrencyEnum"];
       expected_total?: number;
       gateway: components["schemas"]["InvoiceCreateRequestGatewayEnum"];
@@ -4881,6 +4905,9 @@ export interface components {
       code: string;
       detail?: string;
       non_field_errors?: string[];
+    };
+    StaticPasswordResetRequest: {
+      password?: string;
     };
     StaticPurchasePage: {
       count: number;
@@ -11164,9 +11191,9 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["StaticCheckoutRequest"];
-        "application/x-www-form-urlencoded": components["schemas"]["StaticCheckoutRequest"];
-        "multipart/form-data": components["schemas"]["StaticCheckoutRequest"];
+        "application/json": components["schemas"]["StaticCheckoutQuoteRequest"];
+        "application/x-www-form-urlencoded": components["schemas"]["StaticCheckoutQuoteRequest"];
+        "multipart/form-data": components["schemas"]["StaticCheckoutQuoteRequest"];
       };
     };
     responses: {
@@ -11266,7 +11293,13 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["StaticPasswordResetRequest"];
+        "application/x-www-form-urlencoded": components["schemas"]["StaticPasswordResetRequest"];
+        "multipart/form-data": components["schemas"]["StaticPasswordResetRequest"];
+      };
+    };
     responses: {
       /** @description The operation completed successfully. */
       200: {
