@@ -243,6 +243,45 @@ when payment has already been collected outside ProxyRequest. For renewals,
 `quoteRenewal()` can also return the earliest and latest projected ISP expiry
 in `extended_until` and `extended_until_latest` respectively.
 
+### Supply ISP credentials from your backend
+
+For an independent ISP reservation, check that the quote returns
+`supports_explicit_credentials: true` before collecting payment if you require
+custom logins. Use an administrator API key on your server. Supply credentials
+only at paid manual checkout. Omitting them keeps automatic generation.
+
+For example, replace the checkout call above with the following code after
+confirming support and payment. Save the key and pairs securely before the
+first attempt and reuse them unchanged on retries.
+
+```ts
+import { randomBytes } from "node:crypto";
+
+const randomHex = () => randomBytes(12).toString("hex");
+const credentials = reservation.orders.flatMap(({ items }) =>
+  items.flatMap(({ quantity }) =>
+    Array.from({ length: quantity }, () => ({ username: randomHex(), password: randomHex() })),
+  ),
+);
+const idempotencyKey = crypto.randomUUID();
+const invoice = await client.orders.checkout({
+  id: reservation.order_id,
+  idempotencyKey,
+  body: { ...billing, expected_total: quote.total, password_mode: "unique", status: "paid", credentials },
+});
+```
+
+Use one pair per IP in the order returned by the reservation. Both fields must
+contain 24 lowercase hexadecimal characters. Usernames must be unique. Use a
+different password per IP for `"unique"` or the same password for every IP
+for `"shared"`.
+
+To change only the password of an eligible endpoint, call
+`client.orders.resetProxyPassword({ id: orderId, endpointId, idempotencyKey: resetKey, body: { password } })`
+with a new idempotency key. Omit the body for an automatically generated password.
+If the API queues the reset, check the endpoint’s `password_rotation_status`
+before reading the new credentials.
+
 ## Automatic retries and optimistic concurrency
 
 The SDK automatically protects supported writes during up to three total

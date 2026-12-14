@@ -3095,6 +3095,7 @@ export interface OrdersResetProxyPasswordOptions {
     "header",
     "Accept-Language"
   >;
+  body?: OperationBody<operations["orders_proxy_password_reset_create"]>;
   request?: RequestControls;
 }
 
@@ -3624,6 +3625,7 @@ export class OrdersResource {
           "Idempotency-Key": options.idempotencyKey,
           "Accept-Language": options.acceptLanguage,
         },
+        ...(options.body === undefined ? {} : { body: options.body }),
         ...(options.request === undefined ? {} : { request: options.request }),
       },
     );

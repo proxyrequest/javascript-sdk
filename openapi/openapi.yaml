@@ -13539,59 +13539,59 @@ paths:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
             examples:
-              example:
-                summary: Example request
+              WalletCheckout:
                 value:
-                  country_code: us
-                  company_vat_number: company vat number
-                  company_name: company name
-                  company_registration_number: company registration number
-                  gateway: revolut
-                  crypto_currency: btc
-                  payment_currency: payment currency
-                  coupon_code: coupon code
-                  status: pending
-                  expected_total: 1
-                  idempotency_key: idempotency key
-                  password_mode: unique
+                  gateway: wallet
+                  expected_total: 100
+                summary: Wallet checkout
+              PaidCheckoutWithOneIndependentISPLogin:
+                value:
+                  gateway: manual
+                  status: paid
+                  expected_total: 100
+                  idempotency_key: example-isp-checkout
+                  credentials:
+                  - username: 1234567890abcdef12345678
+                    password: 0123456789abcdef01234567
+                summary: Paid checkout with one independent ISP login
           application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
             examples:
-              example:
-                summary: Example request
+              WalletCheckout:
                 value:
-                  country_code: us
-                  company_vat_number: company vat number
-                  company_name: company name
-                  company_registration_number: company registration number
-                  gateway: revolut
-                  crypto_currency: btc
-                  payment_currency: payment currency
-                  coupon_code: coupon code
-                  status: pending
-                  expected_total: 1
-                  idempotency_key: idempotency key
-                  password_mode: unique
+                  gateway: wallet
+                  expected_total: 100
+                summary: Wallet checkout
+              PaidCheckoutWithOneIndependentISPLogin:
+                value:
+                  gateway: manual
+                  status: paid
+                  expected_total: 100
+                  idempotency_key: example-isp-checkout
+                  credentials:
+                  - username: 1234567890abcdef12345678
+                    password: 0123456789abcdef01234567
+                summary: Paid checkout with one independent ISP login
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
             examples:
-              example:
-                summary: Example request
+              WalletCheckout:
                 value:
-                  country_code: us
-                  company_vat_number: company vat number
-                  company_name: company name
-                  company_registration_number: company registration number
-                  gateway: revolut
-                  crypto_currency: btc
-                  payment_currency: payment currency
-                  coupon_code: coupon code
-                  status: pending
-                  expected_total: 1
-                  idempotency_key: idempotency key
-                  password_mode: unique
+                  gateway: wallet
+                  expected_total: 100
+                summary: Wallet checkout
+              PaidCheckoutWithOneIndependentISPLogin:
+                value:
+                  gateway: manual
+                  status: paid
+                  expected_total: 100
+                  idempotency_key: example-isp-checkout
+                  credentials:
+                  - username: 1234567890abcdef12345678
+                    password: 0123456789abcdef01234567
+                summary: Paid checkout with one independent ISP login
         required: true
       security:
       - BearerAuth: []
@@ -14082,7 +14082,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/StaticCheckoutRequest'
+              $ref: '#/components/schemas/StaticCheckoutQuoteRequest'
             examples:
               example:
                 summary: Example request
@@ -14101,7 +14101,7 @@ paths:
                   password_mode: unique
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/StaticCheckoutRequest'
+              $ref: '#/components/schemas/StaticCheckoutQuoteRequest'
             examples:
               example:
                 summary: Example request
@@ -14120,7 +14120,7 @@ paths:
                   password_mode: unique
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/StaticCheckoutRequest'
+              $ref: '#/components/schemas/StaticCheckoutQuoteRequest'
             examples:
               example:
                 summary: Example request
@@ -14151,6 +14151,7 @@ paths:
                 example:
                   summary: Example response
                   value:
+                    supports_explicit_credentials: true
                     total: 1
                     currency: USD
                     groups:
@@ -14297,8 +14298,11 @@ paths:
     post:
       operationId: orders_proxy_password_reset_create
       description: Rotate all supported credentials in the order, or select the shared
-        credential group of one endpoint. Supplier resets return 202. Poll the endpoint
-        password_rotation_status and read the new credentials after success.
+        credential group of one endpoint. An active superuser API key may supply a
+        generated 24-character lowercase hexadecimal password for one eligible, independently
+        provisioned ProxyVenture endpoint with an Idempotency-Key header. Supplier
+        resets return 202. Poll the endpoint password_rotation_status and read the
+        new credentials after success.
       summary: Rotate the password for a static rental order
       parameters:
       - in: header
@@ -14337,6 +14341,41 @@ paths:
             value: fr-CA, fr;q=0.9, en;q=0.5
       tags:
       - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaticPasswordResetRequest'
+            examples:
+              GenerateAPassword:
+                value: {}
+                summary: Generate a password
+              SetASuppliedTestPassword:
+                value:
+                  password: 0123456789abcdef01234567
+                summary: Set a supplied test password
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaticPasswordResetRequest'
+            examples:
+              GenerateAPassword:
+                value: {}
+                summary: Generate a password
+              SetASuppliedTestPassword:
+                value:
+                  password: 0123456789abcdef01234567
+                summary: Set a supplied test password
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaticPasswordResetRequest'
+            examples:
+              GenerateAPassword:
+                value: {}
+                summary: Generate a password
+              SetASuppliedTestPassword:
+                value:
+                  password: 0123456789abcdef01234567
+                summary: Set a supplied test password
       security:
       - BearerAuth: []
       - StaticAuth: []
@@ -23956,59 +23995,59 @@ paths:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
             examples:
-              example:
-                summary: Example request
+              WalletCheckout:
                 value:
-                  country_code: us
-                  company_vat_number: company vat number
-                  company_name: company name
-                  company_registration_number: company registration number
-                  gateway: revolut
-                  crypto_currency: btc
-                  payment_currency: payment currency
-                  coupon_code: coupon code
-                  status: pending
-                  expected_total: 1
-                  idempotency_key: idempotency key
-                  password_mode: unique
+                  gateway: wallet
+                  expected_total: 100
+                summary: Wallet checkout
+              PaidCheckoutWithOneIndependentISPLogin:
+                value:
+                  gateway: manual
+                  status: paid
+                  expected_total: 100
+                  idempotency_key: example-isp-checkout
+                  credentials:
+                  - username: 1234567890abcdef12345678
+                    password: 0123456789abcdef01234567
+                summary: Paid checkout with one independent ISP login
           application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
             examples:
-              example:
-                summary: Example request
+              WalletCheckout:
                 value:
-                  country_code: us
-                  company_vat_number: company vat number
-                  company_name: company name
-                  company_registration_number: company registration number
-                  gateway: revolut
-                  crypto_currency: btc
-                  payment_currency: payment currency
-                  coupon_code: coupon code
-                  status: pending
-                  expected_total: 1
-                  idempotency_key: idempotency key
-                  password_mode: unique
+                  gateway: wallet
+                  expected_total: 100
+                summary: Wallet checkout
+              PaidCheckoutWithOneIndependentISPLogin:
+                value:
+                  gateway: manual
+                  status: paid
+                  expected_total: 100
+                  idempotency_key: example-isp-checkout
+                  credentials:
+                  - username: 1234567890abcdef12345678
+                    password: 0123456789abcdef01234567
+                summary: Paid checkout with one independent ISP login
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/StaticCheckoutRequest'
             examples:
-              example:
-                summary: Example request
+              WalletCheckout:
                 value:
-                  country_code: us
-                  company_vat_number: company vat number
-                  company_name: company name
-                  company_registration_number: company registration number
-                  gateway: revolut
-                  crypto_currency: btc
-                  payment_currency: payment currency
-                  coupon_code: coupon code
-                  status: pending
-                  expected_total: 1
-                  idempotency_key: idempotency key
-                  password_mode: unique
+                  gateway: wallet
+                  expected_total: 100
+                summary: Wallet checkout
+              PaidCheckoutWithOneIndependentISPLogin:
+                value:
+                  gateway: manual
+                  status: paid
+                  expected_total: 100
+                  idempotency_key: example-isp-checkout
+                  credentials:
+                  - username: 1234567890abcdef12345678
+                    password: 0123456789abcdef01234567
+                summary: Paid checkout with one independent ISP login
         required: true
       security:
       - BearerAuth: []
@@ -29458,6 +29497,10 @@ components:
     CheckoutQuote:
       type: object
       properties:
+        supports_explicit_credentials:
+          type: boolean
+          description: This administrator key may supply one username and password
+            per IP at paid checkout.
         total:
           type: integer
           minimum: 0
@@ -31182,6 +31225,23 @@ components:
       - order_id
       - quantity
       - term_id
+    IspCredentialRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 24
+          maxLength: 24
+          pattern: ^[0-9a-f]{24}$
+        password:
+          type: string
+          writeOnly: true
+          minLength: 24
+          maxLength: 24
+          pattern: ^[0-9a-f]{24}$
+      required:
+      - password
+      - username
     KindEnum:
       enum:
       - purchase
@@ -34624,6 +34684,59 @@ components:
       - expired
       type: string
       description: '* `expired` - expired'
+    StaticCheckoutQuoteRequest:
+      type: object
+      description: Invoice transport validation with an explicitly composed application
+        command.
+      properties:
+        country_code:
+          type: string
+          minLength: 1
+          maxLength: 2
+        company_vat_number:
+          type: string
+          minLength: 1
+          maxLength: 128
+        company_name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        company_registration_number:
+          type: string
+          minLength: 1
+          maxLength: 128
+        gateway:
+          $ref: '#/components/schemas/InvoiceCreateRequestGatewayEnum'
+        crypto_currency:
+          $ref: '#/components/schemas/CryptoCurrencyEnum'
+        payment_currency:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 3
+        coupon_code:
+          type: string
+          maxLength: 64
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceCreateRequestStatusEnum'
+          description: For payment only. Paid requires the Manual gateway and administrator
+            authorization. * `pending` - pending * `paid` - paid
+        expected_total:
+          type: integer
+          minimum: 0
+          writeOnly: true
+        idempotency_key:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        password_mode:
+          allOf:
+          - $ref: '#/components/schemas/PasswordModeEnum'
+          writeOnly: true
+      required:
+      - gateway
     StaticCheckoutRequest:
       type: object
       description: Invoice transport validation with an explicitly composed application
@@ -34675,6 +34788,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/PasswordModeEnum'
           writeOnly: true
+        credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/IspCredentialRequest'
+          writeOnly: true
+          description: Administrator API key only, for paid manual ISP checkout with
+            independent credentials. Supply one unique username per IP in reservation
+            orders/line order. Passwords must match password_mode. Both fields are
+            24 lowercase hex characters.
       required:
       - gateway
     StaticConnection:
@@ -34749,6 +34871,15 @@ components:
           type: string
       required:
       - code
+    StaticPasswordResetRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          minLength: 24
+          maxLength: 24
+          pattern: ^[0-9a-f]{24}$
     StaticPurchasePage:
       type: object
       properties:

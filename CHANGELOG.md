@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## 4.7.0 (2026-12-14)
+
+- Read `supports_explicit_credentials` on checkout quotes and supply one username and password per IP at administrator-authorized paid manual checkout for independent ISP reservations.
+- Set an explicit password for a single eligible endpoint with `orders.resetProxyPassword()`. Existing calls without a body still request automatic generation.
+
 ## 4.6.0 (2026-12-10)
 
 - Reserve ISP carts with independent credentials and read the reserved orders, locations, quantities, and unit prices. Choose unique or shared initial passwords at checkout.
